@@ -1,0 +1,71 @@
+name: Python
+on:
+  workflow_call:
+    inputs:
+      working-directory:
+        type: string
+        default: .
+      runs-on:
+        description: JSON list of runners
+        type: string
+        default: '["ubuntu-latest"]'
+      python-version:
+        type: string
+        default: "3.12"
+      test-runner:
+        description: unittest or pytest
+        type: string
+        default: pytest
+      test-directory:
+        type: string
+        default: tests
+      lint:
+        description: Run ruff
+        type: boolean
+        default: true
+      extra-command:
+        description: One more check to run after the tests
+        type: string
+        default: ""
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(inputs.runs-on) }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ inputs.python-version }}
+      - name: Install dependencies
+        run: |
+          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+          if [ -f pyproject.toml ]; then pip install .; fi
+      - name: Lint
+        if: inputs.lint
+        run: pip install ruff && ruff check .
+      - name: Test
+        env:
+          RUNNER_KIND: ${{ inputs.test-runner }}
+          TESTS: ${{ inputs.test-directory }}
+        run: |
+          case "$RUNNER_KIND" in
+            unittest) python -m unittest discover -s "$TESTS" -v ;;
+            pytest) pip install pytest && python -m pytest "$TESTS" ;;
+            *) echo "test-runner must be unittest or pytest" >&2; exit 2 ;;
+          esac
+      - name: Extra check
+        if: inputs.extra-command != ''
+        env:
+          EXTRA: ${{ inputs.extra-command }}
+        run: bash -ec "$EXTRA"
