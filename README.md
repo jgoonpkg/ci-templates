@@ -19,6 +19,7 @@ jobs:
     permissions: { contents: write }  # only needed with release-binary
 ```
 Inputs: `working-directory`, `runs-on`, `release-binary`, `artifact-name`.
+The artifact and release include `sbom.spdx.json` and `SHA256SUMS.txt`.
 A `v*` tag on the default branch publishes the binaries, if the caller triggers on tags.
 
 ## Python: ruff and tests
@@ -29,3 +30,7 @@ A `v*` tag on the default branch publishes the binaries, if the caller triggers 
     with: { test-runner: unittest }
 ```
 Inputs: `working-directory`, `runs-on`, `python-version`, `test-runner`, `test-directory`, `lint`, `extra-command`, `homebrew-python`.
+
+## Pinning
+Actions and scanner images here are pinned by commit SHA or digest. Pin callers the same way:
+`uses: jgoonpkg/ci-templates/.github/workflows/rust.yml@<40-character commit SHA> # v2`
