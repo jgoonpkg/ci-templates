@@ -12,6 +12,10 @@ on:
       python-version:
         type: string
         default: "3.12"
+      homebrew-python:
+        description: On macOS, use Homebrew's Python, whose sqlite3 can load extensions
+        type: boolean
+        default: false
       test-runner:
         description: unittest or pytest
         type: string
@@ -45,8 +49,18 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
+        if: ${{ !(inputs.homebrew-python && runner.os == 'macOS') }}
         with:
           python-version: ${{ inputs.python-version }}
+      # A virtual environment, because Homebrew's Python refuses global installs.
+      - name: Set up Homebrew Python
+        if: inputs.homebrew-python && runner.os == 'macOS'
+        env:
+          VERSION: ${{ inputs.python-version }}
+        run: |
+          brew list "python@$VERSION" >/dev/null 2>&1 || brew install "python@$VERSION"
+          "$(brew --prefix "python@$VERSION")/bin/python$VERSION" -m venv "$RUNNER_TEMP/venv"
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
       - name: Install dependencies
         run: |
           if [ -f requirements.txt ]; then pip install -r requirements.txt; fi

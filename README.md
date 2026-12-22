@@ -28,4 +28,4 @@ A `v*` tag on the default branch publishes the binaries, if the caller triggers 
     uses: jgoonpkg/ci-templates/.github/workflows/python.yml@v1
     with: { test-runner: unittest }
 ```
-Inputs: `working-directory`, `runs-on`, `python-version`, `test-runner`, `test-directory`, `lint`, `extra-command`.
+Inputs: `working-directory`, `runs-on`, `python-version`, `test-runner`, `test-directory`, `lint`, `extra-command`, `homebrew-python`.
