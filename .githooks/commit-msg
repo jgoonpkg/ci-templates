@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-if grep -qi '^co-authored-by:' "$1"; then
+if grep -qi '^co-authored-by[[:space:]]*:' "$1"; then
   echo "commit-msg: remove the Co-Authored-By: line; commits here list only their real author." >&2
   exit 1
 fi
