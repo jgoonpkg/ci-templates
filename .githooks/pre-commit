@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Lints staged files only. A linter that is not installed is skipped.
+# shortcut: reads files from disk, so a partly staged file is linted whole; lint `git show :file` if that matters.
+set -uo pipefail
+status=0
+
+# lint <pathspec> <command...>
+lint() {
+  local spec=$1 files=() file out
+  shift
+  command -v "$1" >/dev/null || return 0
+  while IFS= read -r -d '' file; do files+=("$file"); done \
+    < <(git diff --cached --name-only -z --diff-filter=ACMR -- "$spec")
+  [ "${#files[@]}" -gt 0 ] || return 0
+  out=$("$@" -- "${files[@]}" 2>&1) && return 0
+  # SwiftLint fails when every staged file is excluded by its config.
+  [[ $out == *'No lintable files found'* ]] && return 0
+  printf '%s\n' "$out" >&2
+  status=1
+}
+
+lint '*.py' ruff check --quiet --force-exclude --output-format concise
+lint '*.swift' swiftlint lint --quiet --force-exclude --no-cache
+lint '*.sh' shellcheck -f gcc
+lint ':(glob).github/workflows/*.yml' actionlint -oneline
+lint ':(glob).github/workflows/*.yaml' actionlint -oneline
+exit "$status"

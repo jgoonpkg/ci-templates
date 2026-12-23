@@ -34,3 +34,14 @@ Inputs: `working-directory`, `runs-on`, `python-version`, `test-runner`, `test-d
 ## Pinning
 Actions and scanner images here are pinned by commit SHA or digest. Pin callers the same way:
 `uses: jgoonpkg/ci-templates/.github/workflows/rust.yml@<40-character commit SHA> # main`
+
+## Git hooks
+`.githooks/pre-commit` lints staged Python, Swift, shell and workflow files with `ruff`,
+`swiftlint`, `shellcheck` and `actionlint`. A linter that is not installed is skipped.
+`.githooks/commit-msg` rejects `Co-Authored-By:` lines.
+
+Copy `.githooks/` into a repo, then run once per clone:
+```sh
+git config core.hooksPath .githooks
+```
+This replaces any hooks in `.git/hooks`.

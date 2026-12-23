@@ -3,4 +3,4 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 actionlint -oneline
-shellcheck -f gcc scripts/*.sh
+shellcheck -f gcc scripts/*.sh .githooks/*
