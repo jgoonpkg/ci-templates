@@ -1,11 +1,9 @@
 #!/usr/bin/env bash
+# Needs: brew install actionlint shellcheck (actionlint runs shellcheck on run: steps).
 set -euo pipefail
 cd "$(dirname "$0")/.."
-if command -v actionlint >/dev/null 2>&1; then
-  actionlint
-else
-  echo "actionlint not installed; skipping workflow lint" >&2
-fi
+actionlint -oneline
+shellcheck -f gcc scripts/*.sh
 python3 - <<'PY'
 import glob, sys
 try:
@@ -16,5 +14,4 @@ except ImportError:
 for p in sorted(glob.glob(".github/workflows/*.yml") + glob.glob(".github/workflows/*.yaml")):
     with open(p) as f:
         yaml.safe_load(f)
-    print(f"OK {p}")
 PY
