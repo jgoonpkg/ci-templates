@@ -1,0 +1,116 @@
+name: CI/CD
+on:
+  pull_request:
+  push:
+    branches: [main]
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-cd-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+# Repository variables (all optional):
+#   CI_OS     JSON list of runners to test on, e.g. ["ubuntu-latest","macos-latest"]
+#   BUILD_OS  runner that builds and deploys, e.g. macos-latest
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: ${{ fromJSON(vars.CI_OS || '["ubuntu-latest"]') }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/toolchain
+      - run: bash ci/run.sh lint
+      - run: bash ci/run.sh test
+
+  security:
+    uses: jgoonpkg/ci-templates/.github/workflows/security.yml@b61a31f8ebab2dc633c9399b3fdfa4d659898843 # main
+
+  build:
+    needs: [test, security]
+    runs-on: ${{ vars.BUILD_OS || 'ubuntu-latest' }}
+    timeout-minutes: 30
+    outputs:
+      deployable: ${{ steps.deployable.outputs.yes }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/toolchain
+      - run: bash ci/run.sh build
+      - name: Checksums
+        # The output file is excluded from find, so SC2094 does not apply.
+        run: |
+          # shellcheck disable=SC2094
+          cd ci-dist && find . -type f ! -name SHA256SUMS -exec shasum -a 256 {} + > SHA256SUMS
+      - id: deployable
+        run: if [ -f scripts/deploy.sh ]; then echo yes=true >> "$GITHUB_OUTPUT"; fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ci-dist
+          path: ci-dist/
+          if-no-files-found: error
+
+  # Every merge to main goes to staging.
+  staging:
+    needs: build
+    if: github.ref == 'refs/heads/main' && needs.build.outputs.deployable == 'true'
+    runs-on: ${{ vars.BUILD_OS || 'ubuntu-latest' }}
+    timeout-minutes: 30
+    environment: staging
+    concurrency: deploy-staging
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ci-dist
+          path: ci-dist
+      - run: cd ci-dist && shasum -a 256 -c SHA256SUMS
+      - run: bash scripts/deploy.sh staging
+        env:
+          DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
+
+  # A version tag on main becomes a GitHub release.
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Refuse tags that are not on main
+        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ci-dist
+          path: ci-dist
+      - run: gh release create "$GITHUB_REF_NAME" ci-dist/* --verify-tag --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  # Production waits for approval if the environment requires reviewers.
+  production:
+    needs: [build, release]
+    if: needs.build.outputs.deployable == 'true'
+    runs-on: ${{ vars.BUILD_OS || 'ubuntu-latest' }}
+    timeout-minutes: 30
+    environment: production
+    concurrency: deploy-production
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ci-dist
+          path: ci-dist
+      - run: cd ci-dist && shasum -a 256 -c SHA256SUMS
+      - run: bash scripts/deploy.sh production
+        env:
+          DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
