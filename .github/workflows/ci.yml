@@ -1,4 +1,4 @@
-# Tests the reusable workflows in this repository against tests/rust-fixture.
+# Tests the reusable workflows in this repository against the fixtures in tests/.
 name: CI
 on:
   pull_request:
@@ -28,3 +28,16 @@ jobs:
     with:
       working-directory: tests/rust-fixture
       release-binary: true
+
+  python:
+    needs: security
+    strategy:
+      fail-fast: false
+      matrix:
+        test-runner: [pytest, unittest]
+    uses: ./.github/workflows/python.yml
+    with:
+      working-directory: tests/python-fixture
+      test-runner: ${{ matrix.test-runner }}
+      # Run outside the fixture folder, so this fails if the package was not installed.
+      extra-command: cd / && python -c "import python_fixture"

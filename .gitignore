@@ -1,1 +1,6 @@
 tests/rust-fixture/target/
+tests/python-fixture/build/
+tests/python-fixture/*.egg-info/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
