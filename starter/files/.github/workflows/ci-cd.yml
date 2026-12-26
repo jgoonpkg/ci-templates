@@ -30,7 +30,7 @@ jobs:
       - run: bash ci/run.sh test
 
   security:
-    uses: jgoonpkg/ci-templates/.github/workflows/security.yml@b61a31f8ebab2dc633c9399b3fdfa4d659898843 # main
+    uses: jgoonpkg/ci-templates/.github/workflows/security.yml@6ff0993a29e7b3d41c758ae02157a60529434f48 # main
 
   build:
     needs: [test, security]
