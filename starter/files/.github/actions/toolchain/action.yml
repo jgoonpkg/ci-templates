@@ -1,0 +1,20 @@
+name: Toolchain
+description: Installs the languages this repository uses.
+runs:
+  using: composite
+  steps:
+    - if: hashFiles('package.json') != ''
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: lts/*
+    - if: hashFiles('pyproject.toml', 'requirements.txt') != ''
+      uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      with:
+        python-version: 3.x
+    - if: hashFiles('go.mod') != ''
+      uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      with:
+        go-version-file: go.mod
+    - if: hashFiles('Cargo.toml') != ''
+      shell: bash
+      run: rustup component add clippy

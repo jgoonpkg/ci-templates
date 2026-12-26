@@ -15,9 +15,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Every action and image is pinned
         run: |
-          bad="$(grep -nE '^\s*(- )?uses:' .github/workflows/*.yml | grep -vE 'uses: \./|@[0-9a-f]{40} #' || true)"
+          bad="$(grep -nE '^\s*(- )?uses:' .github/workflows/*.yml starter/files/.github/workflows/*.yml starter/files/.github/actions/*/action.yml | grep -vE 'uses: \./|@[0-9a-f]{40} #' || true)"
           images="$(grep -n 'ghcr\.io/' .github/workflows/security.yml | grep -v '@sha256:' || true)"
           [ -z "$bad$images" ] || { printf 'Unpinned:\n%s\n%s\n' "$bad" "$images"; exit 1; }
+
+  starter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: bash tests/starter.sh
 
   security:
     uses: ./.github/workflows/security.yml

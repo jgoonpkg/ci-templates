@@ -1,6 +1,6 @@
 version: 2
 updates:
   - package-ecosystem: github-actions
-    directory: "/"
+    directories: ["/", "/starter/files/.github/workflows", "/starter/files/.github/actions/toolchain"]
     schedule:
       interval: weekly
