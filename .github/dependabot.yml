@@ -4,3 +4,7 @@ updates:
     directories: ["/", "/starter/files/.github/workflows", "/starter/files/.github/actions/toolchain"]
     schedule:
       interval: weekly
+    # The starter kit links to this repository, so each merge here would trigger another update.
+    # If security.yml changes, update the link in starter/files/.github/workflows/ci-cd.yml by hand.
+    ignore:
+      - dependency-name: "jgoonpkg/ci-templates*"
